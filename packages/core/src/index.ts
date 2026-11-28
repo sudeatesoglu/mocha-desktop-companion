@@ -1,4 +1,5 @@
 export { cleanAnswer, outermostJson } from './ai/answer.ts';
+export { MAX_INSIGHT_CHARS, weekNumbers, workedThisWeek } from './ai/insight.ts';
 export {
   CONVERSATION_IDLE_MS,
   cleanMemory,
@@ -26,6 +27,7 @@ export {
   type Prompt,
   type RecentPage,
   untrusted,
+  weekAtAGlance,
 } from './ai/prompt.ts';
 export {
   chunkPage,

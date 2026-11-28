@@ -171,15 +171,48 @@ export function chatPrompt(input: {
   };
 }
 
-/** The weekly insight's prompt: the week's numbers per day, nothing else. */
+/**
+ * The week at a glance, worked out here so a small model need not add up
+ * or compare numbers itself (it got them wrong when it had to).
+ */
+export function weekAtAGlance(week: readonly DayNumbers[]) {
+  const worked = week.filter(({ minutesWorked }) => minutesWorked > 0);
+  const most = (pick: (day: DayNumbers) => number) =>
+    worked.reduce<DayNumbers | undefined>(
+      (best, day) => (best === undefined || pick(day) > pick(best) ? day : best),
+      undefined,
+    );
+  const busiest = most((day) => day.minutesWorked);
+  const longest = most((day) => day.longestWorkWithoutBreakMinutes);
+  const minutes = worked.reduce((sum, day) => sum + day.minutesWorked, 0);
+  const breaks = worked.reduce((sum, day) => sum + day.breaksTaken, 0);
+  return {
+    daysWithWork: worked.length,
+    daysOff: week.filter((day) => !worked.includes(day)).map(({ day }) => day),
+    hoursWorkedInAll: Math.round(minutes / 6) / 10,
+    breaksTakenInAll: breaks,
+    ...(busiest && { busiestDay: busiest.day }),
+    ...(longest && {
+      longestWorkWithoutBreak: {
+        day: longest.day,
+        minutes: longest.longestWorkWithoutBreakMinutes,
+      },
+    }),
+  };
+}
+
+/**
+ * The weekly insight's prompt: the past seven days' numbers per day,
+ * oldest first, and the week at a glance. Nothing else about the user.
+ */
 export function insightPrompt(week: readonly DayNumbers[]): Prompt {
   return {
-    system: `${MOCHA_PERSONA}\n\n${dataBlock({ week })}`,
+    system: `${MOCHA_PERSONA}\n\n${dataBlock({ week, weekAtAGlance: weekAtAGlance(week) })}`,
     turns: [
       {
         role: 'user',
         content:
-          'Look at my week in DATA. In two or three sentences, tell me one thing you noticed about my work and rest, and ask one gentle question or suggestion for next week. No guilt.',
+          'DATA has my last seven days, oldest first, and the week at a glance. In two or three sentences, tell me one thing you noticed about my work and rest, using only numbers from DATA, and end with one gentle suggestion for next week, as a question. No guilt.',
       },
     ],
     maxTokens: 200,
