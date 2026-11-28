@@ -18,6 +18,7 @@ export {
   commentPrompt,
   type DayNumbers,
   dataBlock,
+  dayNumbers,
   insightPrompt,
   MAX_COMMENT_CHARS,
   MAX_MESSAGE_CHARS,

@@ -8,6 +8,7 @@ import {
   type BrowsingPose,
   browsingPose,
   cleanMemory,
+  dayNumbers,
   EMPTY_ROOM,
   EXTENSION_ORIGIN,
   FRESH_TALK,
@@ -70,7 +71,7 @@ import {
   readerFor,
   tryAi,
 } from './ai/ai-settings.ts';
-import { createChatService, recentPages, toDayNumbers } from './ai/chat-service.ts';
+import { createChatService, recentPages } from './ai/chat-service.ts';
 import { writeComment } from './ai/comment-writer.ts';
 import { createKeyStore } from './ai/key-store.ts';
 import { ollamaModels } from './ai/ollama-provider.ts';
@@ -773,7 +774,7 @@ if (!app.requestSingleInstanceLock()) {
           context: () => {
             const today = todayStats(Date.now());
             return {
-              ...(today && { today: toDayNumbers('today', today) }),
+              ...(today && { today: dayNumbers('today', today) }),
               ...(chatSeesBrowsing(ai) && {
                 browsing: recentPages(awareness.recent(), browser.capabilities, Date.now()),
               }),

@@ -1,4 +1,5 @@
 import type { BrowsingContext } from '../browsing/context.ts';
+import type { DailyStats } from '../habits/daily-stats.ts';
 import { MOCHA_PERSONA } from './persona.ts';
 
 /** One turn of a conversation, as a model takes it. */
@@ -27,6 +28,16 @@ export interface DayNumbers {
   readonly longestWorkWithoutBreakMinutes: number;
   readonly focusSessions?: number;
   readonly rituals?: number;
+}
+
+/** A day's stats as a model sees them, in whole minutes. */
+export function dayNumbers(day: string, stats: DailyStats): DayNumbers {
+  return {
+    day,
+    minutesWorked: Math.round(stats.activeMs / 60_000),
+    breaksTaken: stats.breaks,
+    longestWorkWithoutBreakMinutes: Math.round(stats.longestStretchMs / 60_000),
+  };
 }
 
 function whenText(minutesAgo: number): string {

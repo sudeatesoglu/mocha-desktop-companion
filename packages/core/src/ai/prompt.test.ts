@@ -5,6 +5,7 @@ import {
   chatPrompt,
   commentPrompt,
   dataBlock,
+  dayNumbers,
   insightPrompt,
   MAX_MESSAGE_CHARS,
   untrusted,
@@ -146,6 +147,23 @@ describe('chatPrompt', () => {
 
     expect(data.memories[0]).toHaveLength(200);
     expect(data.earlierChats[0]).toHaveLength(600);
+  });
+});
+
+describe('dayNumbers', () => {
+  it('gives the day in whole minutes', () => {
+    expect(
+      dayNumbers('today', {
+        activeMs: 312.4 * 60_000,
+        breaks: 2,
+        longestStretchMs: 139.6 * 60_000,
+      }),
+    ).toEqual({
+      day: 'today',
+      minutesWorked: 312,
+      breaksTaken: 2,
+      longestWorkWithoutBreakMinutes: 140,
+    });
   });
 });
 
