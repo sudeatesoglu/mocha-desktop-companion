@@ -210,6 +210,13 @@ describe('weekAtAGlance', () => {
       breaksTakenInAll: 0,
     });
   });
+
+  it('counts breaks taken on days off', () => {
+    expect(weekAtAGlance([day('Sat', 0, 2, 0), day('Sun', 60, 1, 60)])).toMatchObject({
+      daysOff: ['Sat'],
+      breaksTakenInAll: 3,
+    });
+  });
 });
 
 describe('insightPrompt', () => {

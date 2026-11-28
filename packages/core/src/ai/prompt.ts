@@ -185,7 +185,8 @@ export function weekAtAGlance(week: readonly DayNumbers[]) {
   const busiest = most((day) => day.minutesWorked);
   const longest = most((day) => day.longestWorkWithoutBreakMinutes);
   const minutes = worked.reduce((sum, day) => sum + day.minutesWorked, 0);
-  const breaks = worked.reduce((sum, day) => sum + day.breaksTaken, 0);
+  // A break on a day off is a break too.
+  const breaks = week.reduce((sum, day) => sum + day.breaksTaken, 0);
   return {
     daysWithWork: worked.length,
     daysOff: week.filter((day) => !worked.includes(day)).map(({ day }) => day),
