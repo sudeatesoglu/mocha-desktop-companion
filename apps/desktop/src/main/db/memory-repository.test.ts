@@ -187,6 +187,7 @@ describe('createMemoryRepository', () => {
       expect(memory.insight()).toEqual({
         weekStart: 7 * DAY,
         text: 'A busy week, with good breaks.',
+        createdAt: 3,
       });
       expect(db.prepare('SELECT count(*) AS n FROM insights').get()?.['n']).toBe(1);
     });

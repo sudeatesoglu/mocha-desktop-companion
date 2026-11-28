@@ -3,13 +3,15 @@ import { z } from 'zod';
 import {
   type ChatReply,
   type ChatView,
+  type InsightReply,
+  type InsightView,
   MAX_CHAT_MESSAGE,
   type MemoryView,
 } from '../../shared/chat.ts';
 import { IpcChannel } from '../../shared/ipc-channels.ts';
 import { type IpcLogger, isTrustedSenderUrl, senderUrl, validated } from './validate.ts';
 
-/** What the Tower's chat may do; main keeps the rules (ADR-0013). */
+/** What the Tower's chat and insight may do; main keeps the rules (ADR-0013). */
 export interface ChatAccess {
   /** The chat, and what Mocha learned since it was last opened. */
   view(): ChatView;
@@ -20,13 +22,18 @@ export interface ChatAccess {
   pin(id: number, pinned: boolean): MemoryView[];
   forget(id: number): MemoryView[];
   forgetEverything(): void;
+  /** The weekly insight; opening it counts as Mocha's news being heard. */
+  insight(): InsightView;
+  /** Writes a new insight now; one at a time. */
+  writeInsight(): Promise<InsightReply>;
 }
 
 const id = z.int().positive();
 
 /**
- * The chat's channels, for the open Tower only, on its own page. One
- * message at a time: a second one while Mocha is answering is refused.
+ * The chat's and the insight's channels, for the open Tower only, on its
+ * own page. One message at a time: a second one while Mocha is answering
+ * is refused.
  */
 export function registerChatHandlers(
   currentSender: () => unknown,
@@ -91,4 +98,11 @@ export function registerChatHandlers(
   );
   handle(IpcChannel.TowerForgetMemory, id, (memory) => chat.forget(memory), undefined);
   handle(IpcChannel.TowerForgetEverything, z.undefined(), () => chat.forgetEverything(), undefined);
+  handle(IpcChannel.TowerInsight, z.undefined(), () => chat.insight(), undefined);
+  handle(
+    IpcChannel.TowerWriteInsight,
+    z.undefined(),
+    () => chat.writeInsight(),
+    Promise.resolve<InsightReply>({ ok: false, problem: 'unavailable' }),
+  );
 }

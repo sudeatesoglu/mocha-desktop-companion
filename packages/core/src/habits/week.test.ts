@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SessionRecord } from './daily-stats.ts';
-import { pastWeek, WEEK_DAYS, weekStart, weekStats } from './week.ts';
+import { pastWeek, pastWeekSpan, WEEK_DAYS, weekStart, weekStats } from './week.ts';
 
 const MINUTE = 60_000;
 // Saturday 28 November 2026, mid-afternoon.
@@ -25,6 +25,14 @@ describe('pastWeek', () => {
       expect(new Date(start).getHours()).toBe(0);
       expect(end).toBe(week[index + 1]?.start ?? new Date(2026, 2, 31).getTime());
     }
+  });
+});
+
+describe('pastWeekSpan', () => {
+  it('runs from the first day of the past week to today', () => {
+    const week = pastWeek(NOW);
+
+    expect(pastWeekSpan(NOW)).toEqual({ start: week[0]?.start, end: week[6]?.end });
   });
 });
 

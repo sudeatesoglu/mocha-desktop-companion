@@ -44,6 +44,7 @@ import {
   systemPreferences,
   Tray,
 } from 'electron';
+import { INSIGHT_NEWS } from '../shared/chat.ts';
 import {
   COMMENT_HEIGHT,
   COMMENT_SHOW_MS,
@@ -73,6 +74,7 @@ import {
 } from './ai/ai-settings.ts';
 import { createChatService, recentPages } from './ai/chat-service.ts';
 import { writeComment } from './ai/comment-writer.ts';
+import { createInsightService } from './ai/insight-service.ts';
 import { createKeyStore } from './ai/key-store.ts';
 import { ollamaModels } from './ai/ollama-provider.ts';
 import { createPageReader } from './ai/page-reader.ts';
@@ -801,6 +803,29 @@ if (!app.requestSingleInstanceLock()) {
     };
     const stopTidying = every(5 * 60_000, tidy);
     app.on('will-quit', stopTidying);
+    // The weekly insight (ADR-0013): the past week's numbers per day only.
+    const insightsOn = () => ai.provider !== 'off' && ai.features.insights;
+    const insights =
+      memory && sessions
+        ? createInsightService({
+            memory,
+            sessions,
+            enabled: insightsOn,
+            provider: () =>
+              providerFor(ai, { fetch: aiFetch, claudeKey: () => keys.open(ai.claudeKey) }),
+            now: Date.now,
+            logger: console,
+          })
+        : undefined;
+    // The week of the latest insight the user has heard of: from Mocha's
+    // bubble, or by opening it in the Tower.
+    let insightNewsWeek = saved.insightNewsWeek;
+    const heardInsight = () => {
+      const week = memory?.insight()?.weekStart;
+      if (week === undefined || week === insightNewsWeek) return;
+      insightNewsWeek = week;
+      void settings.update({ insightNewsWeek });
+    };
     registerAiHandlers(
       () => settingsWindow.current?.webContents,
       aiAccess,
@@ -911,6 +936,16 @@ if (!app.requestSingleInstanceLock()) {
         return memoryViews();
       },
       forgetEverything: () => memory?.forgetEverything(),
+      insight() {
+        heardInsight();
+        return insights?.view() ?? { available: false };
+      },
+      async writeInsight() {
+        if (!insights) return { ok: false, problem: 'off' };
+        const reply = await insights.write();
+        heardInsight();
+        return reply;
+      },
     };
     registerChatHandlers(
       () => towerWindow.current?.webContents,
@@ -1058,6 +1093,38 @@ if (!app.requestSingleInstanceLock()) {
     pause.onChange((paused) => {
       if (paused) closeComment();
     });
+
+    // Once a week Mocha writes its insight and says so in a bubble, when it
+    // would not interrupt: the same quiet rules as its comments.
+    const tellInsightNews = () => {
+      if (!insightsOn()) return;
+      const week = memory?.insight()?.weekStart;
+      if (week === undefined || week === insightNewsWeek) return;
+      const now = Date.now();
+      const quiet = keepQuiet({
+        now,
+        paused: pause.paused,
+        phase: breaks.state.phase,
+        ritual: ritual !== undefined,
+        bubble: comment !== undefined || reminder !== undefined,
+        quietHours: isQuietTime(preferences.quietHours, minuteOfDay(now)),
+        hushedUntil,
+      });
+      if (quiet) return;
+      openComment({ kind: 'nudge', text: INSIGHT_NEWS });
+      heardInsight();
+    };
+    const keepInsightUp = () => {
+      if (!pause.paused && insights?.due()) {
+        void insights.write().then((reply) => {
+          if (reply.ok) tellInsightNews();
+        });
+      }
+      tellInsightNews();
+    };
+    // First a minute after start, so Mocha settles in before it talks.
+    const stopInsights = every(60_000, keepInsightUp);
+    app.on('will-quit', stopInsights);
     const setHush = (until: number | undefined) => {
       hushedUntil = until;
       void settings.update({ hushedUntil: until });

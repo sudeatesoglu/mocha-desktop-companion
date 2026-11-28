@@ -31,6 +31,8 @@ const bridge: TowerBridge = {
   pinMemory: (id, pinned) => ipcRenderer.invoke(IpcChannel.TowerPinMemory, { id, pinned }),
   forgetMemory: (id) => ipcRenderer.invoke(IpcChannel.TowerForgetMemory, id),
   forgetEverything: () => ipcRenderer.invoke(IpcChannel.TowerForgetEverything),
+  insight: () => ipcRenderer.invoke(IpcChannel.TowerInsight),
+  writeInsight: () => ipcRenderer.invoke(IpcChannel.TowerWriteInsight),
 };
 
 contextBridge.exposeInMainWorld('tower', bridge);
