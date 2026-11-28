@@ -10,7 +10,7 @@ import type {
 } from '@mocha/core';
 import type { AiChange, AiTry, AiView } from './ai.ts';
 import type { BrowserView } from './browser.ts';
-import type { ChatReply, ChatView, MemoryView } from './chat.ts';
+import type { ChatReply, ChatView, InsightReply, InsightView, MemoryView } from './chat.ts';
 import type { CommentShow } from './comment.ts';
 import type { LoginItem } from './login-item.ts';
 import type { Preferences } from './preferences.ts';
@@ -131,6 +131,9 @@ export const IpcChannel = {
   TowerPinMemory: 'tower:pin-memory',
   TowerForgetMemory: 'tower:forget-memory',
   TowerForgetEverything: 'tower:forget-everything',
+  /** Tower → main (invoke): the weekly insight, and asking for a new one. */
+  TowerInsight: 'tower:insight',
+  TowerWriteInsight: 'tower:write-insight',
 } as const;
 
 export type IpcChannel = (typeof IpcChannel)[keyof typeof IpcChannel];
@@ -249,6 +252,10 @@ export interface TowerBridge {
   pinMemory(id: number, pinned: boolean): Promise<MemoryView[]>;
   forgetMemory(id: number): Promise<MemoryView[]>;
   forgetEverything(): Promise<void>;
+  /** The weekly insight (ADR-0013). */
+  insight(): Promise<InsightView>;
+  /** Asks Mocha to write one now, about the past seven days. */
+  writeInsight(): Promise<InsightReply>;
 }
 
 /** The API the ritual bubble's own preload exposes as `window.ritual`. Nothing else. */

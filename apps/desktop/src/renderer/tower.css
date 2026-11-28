@@ -155,6 +155,16 @@ button.finds {
   border-top: 2px solid var(--track);
 }
 
+/* Two rows like Finds, side by side, so the Tower keeps its height. */
+.ai-links {
+  display: flex;
+  gap: 16px;
+}
+
+.ai-links button.finds {
+  flex: 1 1 0;
+}
+
 #finds-dots {
   color: var(--energy);
   letter-spacing: 2px;
@@ -228,8 +238,25 @@ button.finds {
 
 /* The chat (ADR-0013): Mocha's words on the left, the user's on the right. */
 #chat,
+#insight,
 #memories {
   padding: 8px 12px 10px;
+}
+
+/* The weekly insight: Mocha's words, plain text from a model. */
+.insight {
+  max-height: 150px;
+  margin: 0 0 6px;
+  padding: 6px 8px;
+  overflow-y: auto;
+  border: 2px solid var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+#insight-write {
+  margin-top: 10px;
 }
 
 .collection-head .small {

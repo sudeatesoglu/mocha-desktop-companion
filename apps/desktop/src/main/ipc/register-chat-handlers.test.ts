@@ -30,6 +30,8 @@ describe('registerChatHandlers', () => {
     pin: vi.fn(() => MEMORIES),
     forget: vi.fn(() => []),
     forgetEverything: vi.fn(),
+    insight: vi.fn(() => ({ available: true })),
+    writeInsight: vi.fn(async () => ({ ok: false as const, problem: 'quiet' as const })),
   };
   const logger = { warn: vi.fn() };
   const invoke = (channel: string, payload?: unknown, sender: unknown = tower, url = TRUSTED) =>
@@ -79,7 +81,14 @@ describe('registerChatHandlers', () => {
     expect(chat.forgetEverything).toHaveBeenCalled();
   });
 
+  it('shows the weekly insight and asks for a new one', async () => {
+    expect(invoke(IpcChannel.TowerInsight)).toEqual({ available: true });
+    expect(await invoke(IpcChannel.TowerWriteInsight)).toEqual({ ok: false, problem: 'quiet' });
+  });
+
   it.each([
+    [IpcChannel.TowerInsight, 'now', undefined],
+    [IpcChannel.TowerWriteInsight, { week: 1 }, { ok: false, problem: 'unavailable' }],
     [IpcChannel.TowerChatSend, '', { ok: false, problem: 'unavailable' }],
     [IpcChannel.TowerChatSend, 'x'.repeat(2_001), { ok: false, problem: 'unavailable' }],
     [IpcChannel.TowerEditMemory, { id: 1, text: 'x'.repeat(501) }, false],
@@ -89,7 +98,15 @@ describe('registerChatHandlers', () => {
     [IpcChannel.TowerForgetEverything, 'now', undefined],
   ])('refuses a wrong payload on %s', async (channel, payload, answer) => {
     expect(await invoke(channel, payload)).toEqual(answer);
-    for (const action of [chat.send, chat.edit, chat.pin, chat.forget, chat.forgetEverything]) {
+    for (const action of [
+      chat.send,
+      chat.edit,
+      chat.pin,
+      chat.forget,
+      chat.forgetEverything,
+      chat.insight,
+      chat.writeInsight,
+    ]) {
       expect(action).not.toHaveBeenCalled();
     }
   });
@@ -102,6 +119,8 @@ describe('registerChatHandlers', () => {
     [IpcChannel.TowerPinMemory, { id: 1, pinned: true }],
     [IpcChannel.TowerForgetMemory, 1],
     [IpcChannel.TowerForgetEverything, undefined],
+    [IpcChannel.TowerInsight, undefined],
+    [IpcChannel.TowerWriteInsight, undefined],
   ])('answers %s only to the open Tower, on its own page', async (channel, payload) => {
     expect(await invoke(channel, payload, { id: 9 })).toBeUndefined();
     await invoke(channel, payload, tower, 'https://evil.example/');
@@ -114,6 +133,8 @@ describe('registerChatHandlers', () => {
       chat.pin,
       chat.forget,
       chat.forgetEverything,
+      chat.insight,
+      chat.writeInsight,
     ]) {
       expect(action).not.toHaveBeenCalled();
     }

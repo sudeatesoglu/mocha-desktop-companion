@@ -73,6 +73,7 @@ import {
 } from './ai/ai-settings.ts';
 import { createChatService, recentPages } from './ai/chat-service.ts';
 import { writeComment } from './ai/comment-writer.ts';
+import { createInsightService } from './ai/insight-service.ts';
 import { createKeyStore } from './ai/key-store.ts';
 import { ollamaModels } from './ai/ollama-provider.ts';
 import { createPageReader } from './ai/page-reader.ts';
@@ -801,6 +802,20 @@ if (!app.requestSingleInstanceLock()) {
     };
     const stopTidying = every(5 * 60_000, tidy);
     app.on('will-quit', stopTidying);
+    // The weekly insight (ADR-0013): the past week's numbers per day only.
+    const insightsOn = () => ai.provider !== 'off' && ai.features.insights;
+    const insights =
+      memory && sessions
+        ? createInsightService({
+            memory,
+            sessions,
+            enabled: insightsOn,
+            provider: () =>
+              providerFor(ai, { fetch: aiFetch, claudeKey: () => keys.open(ai.claudeKey) }),
+            now: Date.now,
+            logger: console,
+          })
+        : undefined;
     registerAiHandlers(
       () => settingsWindow.current?.webContents,
       aiAccess,
@@ -911,6 +926,9 @@ if (!app.requestSingleInstanceLock()) {
         return memoryViews();
       },
       forgetEverything: () => memory?.forgetEverything(),
+      insight: () => insights?.view() ?? { available: false },
+      writeInsight: () =>
+        insights ? insights.write() : Promise.resolve({ ok: false, problem: 'off' }),
     };
     registerChatHandlers(
       () => towerWindow.current?.webContents,

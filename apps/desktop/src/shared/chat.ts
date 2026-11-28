@@ -51,3 +51,13 @@ export const INSIGHT_PROBLEM_TEXTS: Readonly<Record<InsightProblem, string>> = {
   off: 'To hear about your week, turn on “A weekly insight” in Settings, under AI.',
   quiet: 'Mocha saw no work in the last seven days, so there is nothing to tell yet.',
 };
+
+/** When an insight was written, as the Tower says it. */
+export function insightDate(writtenAt: number): string {
+  const day = new Date(writtenAt).toLocaleDateString('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
+  return `Written on ${day}, about the seven days before.`;
+}

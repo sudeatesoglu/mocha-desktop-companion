@@ -12,7 +12,14 @@ import {
   type Room,
   type TimeOfDay,
 } from '@mocha/core';
-import { CHAT_PROBLEM_TEXTS, type ChatEntry, type MemoryView } from '../shared/chat.ts';
+import {
+  CHAT_PROBLEM_TEXTS,
+  type ChatEntry,
+  INSIGHT_PROBLEM_TEXTS,
+  type InsightView,
+  insightDate,
+  type MemoryView,
+} from '../shared/chat.ts';
 import { FOCUS_MINUTES, type TowerAction, type TowerView } from '../shared/tower.ts';
 import { drawAccessories } from './accessories.ts';
 import { createBrowserScheduler } from './browser-scheduler.ts';
@@ -211,7 +218,14 @@ function showList<S extends AccessorySlot | DecorSlot>(
 
 const chatSection = element('chat', HTMLElement);
 const memoriesSection = element('memories', HTMLElement);
-const VIEWS = { main, collection, chat: chatSection, memories: memoriesSection };
+const insightSection = element('insight', HTMLElement);
+const VIEWS = {
+  main,
+  collection,
+  chat: chatSection,
+  memories: memoriesSection,
+  insight: insightSection,
+};
 
 /** Shows one view in place of the others, and moves focus into it. */
 function showView(name: keyof typeof VIEWS, focus: HTMLElement): void {
@@ -394,6 +408,42 @@ memoriesButton.addEventListener('click', async () => {
   showView('memories', memoriesBack);
 });
 memoriesBack.addEventListener('click', () => void openChat());
+
+// The weekly insight (ADR-0013), plain text like the chat.
+const weekButton = element('week', HTMLButtonElement);
+const insightBack = element('insight-back', HTMLButtonElement);
+const insightText = element('insight-text', HTMLElement);
+const insightWhen = element('insight-when', HTMLElement);
+const insightStatus = element('insight-status', HTMLElement);
+const insightWrite = element('insight-write', HTMLButtonElement);
+
+function showInsight(view: InsightView): void {
+  const insight = view.available ? view.insight : undefined;
+  insightText.hidden = insight === undefined;
+  insightText.textContent = insight?.text ?? '';
+  insightWhen.hidden = insight === undefined;
+  insightWhen.textContent = insight ? insightDate(insight.writtenAt) : '';
+  insightWrite.textContent = insight ? 'Ask again' : 'Ask Mocha about my week';
+  insightWrite.disabled = !view.available;
+  insightStatus.textContent = view.available ? '' : INSIGHT_PROBLEM_TEXTS.off;
+}
+
+weekButton.addEventListener('click', async () => {
+  showInsight(await window.tower.insight());
+  showView('insight', insightWrite.disabled ? insightBack : insightWrite);
+});
+insightBack.addEventListener('click', () => showView('main', weekButton));
+insightWrite.addEventListener('click', async () => {
+  insightWrite.disabled = true;
+  insightStatus.textContent = 'Mocha is thinking about your week…';
+  const reply = await window.tower.writeInsight();
+  if (reply.ok) {
+    showInsight(reply.view);
+  } else {
+    insightWrite.disabled = reply.problem === 'off';
+    insightStatus.textContent = INSIGHT_PROBLEM_TEXTS[reply.problem];
+  }
+});
 window.tower.onNeeds(show);
 window.tower.ready(); // listening now: ask main for the needs
 
