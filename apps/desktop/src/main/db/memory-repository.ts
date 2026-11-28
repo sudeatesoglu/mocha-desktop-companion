@@ -100,7 +100,8 @@ export function createMemoryRepository(db: DatabaseSync) {
   `);
   const deleteOtherInsights = db.prepare('DELETE FROM insights WHERE week_start <> ?');
   const selectInsight = db.prepare(
-    'SELECT week_start AS weekStart, text FROM insights ORDER BY week_start DESC LIMIT 1',
+    `SELECT week_start AS weekStart, text, created_at AS createdAt
+     FROM insights ORDER BY week_start DESC LIMIT 1`,
   );
 
   const asTurn = ({ role, text }: { role: string; text: string }): ChatTurn => ({
@@ -217,8 +218,10 @@ export function createMemoryRepository(db: DatabaseSync) {
       });
     },
 
-    insight(): { weekStart: number; text: string } | undefined {
-      return selectInsight.get() as { weekStart: number; text: string } | undefined;
+    insight(): { weekStart: number; text: string; createdAt: number } | undefined {
+      return selectInsight.get() as
+        | { weekStart: number; text: string; createdAt: number }
+        | undefined;
     },
 
     /**

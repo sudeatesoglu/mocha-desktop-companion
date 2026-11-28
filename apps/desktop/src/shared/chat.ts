@@ -33,3 +33,21 @@ export interface MemoryView {
 
 /** The longest message the Tower sends, as core caps it. */
 export const MAX_CHAT_MESSAGE = 2_000;
+
+/** The weekly insight as the Tower shows it (ADR-0013). */
+export interface InsightView {
+  /** Whether Mocha may write one: AI on and "A weekly insight" switched on. */
+  available: boolean;
+  /** The latest insight and when it was written, if there is one. */
+  insight?: { text: string; writtenAt: number };
+}
+
+/** Why there is no new insight: the AI's problems, or a week without work. */
+export type InsightProblem = ChatProblem | 'quiet';
+export type InsightReply = { ok: true; view: InsightView } | { ok: false; problem: InsightProblem };
+
+export const INSIGHT_PROBLEM_TEXTS: Readonly<Record<InsightProblem, string>> = {
+  ...AI_PROBLEM_TEXTS,
+  off: 'To hear about your week, turn on “A weekly insight” in Settings, under AI.',
+  quiet: 'Mocha saw no work in the last seven days, so there is nothing to tell yet.',
+};

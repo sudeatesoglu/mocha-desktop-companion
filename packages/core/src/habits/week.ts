@@ -29,6 +29,15 @@ export function pastWeek(now: number): WeekDay[] {
   });
 }
 
+/** The past week as one span, [start, end) in ms, to read its sessions. */
+export function pastWeekSpan(now: number): { start: number; end: number } {
+  const today = new Date(now);
+  return {
+    start: new Date(today.getFullYear(), today.getMonth(), today.getDate() - WEEK_DAYS).getTime(),
+    end: localDay(now).start,
+  };
+}
+
 /**
  * The local Monday, at midnight, of the week containing `timestamp`. Mocha
  * writes one insight per such week.
