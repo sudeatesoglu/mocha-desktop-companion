@@ -1,4 +1,5 @@
 export { cleanAnswer, outermostJson } from './ai/answer.ts';
+export { MAX_INSIGHT_CHARS, weekNumbers, workedThisWeek } from './ai/insight.ts';
 export {
   CONVERSATION_IDLE_MS,
   cleanMemory,
@@ -18,6 +19,7 @@ export {
   commentPrompt,
   type DayNumbers,
   dataBlock,
+  dayNumbers,
   insightPrompt,
   MAX_COMMENT_CHARS,
   MAX_MESSAGE_CHARS,
@@ -25,6 +27,7 @@ export {
   type Prompt,
   type RecentPage,
   untrusted,
+  weekAtAGlance,
 } from './ai/prompt.ts';
 export {
   chunkPage,
@@ -152,6 +155,7 @@ export {
   ritualProgress,
 } from './habits/rituals.ts';
 export { type SessionKind, sessionBoundary, sessionKind } from './habits/session-boundary.ts';
+export { pastWeek, WEEK_DAYS, type WeekDay, weekStart, weekStats } from './habits/week.ts';
 export {
   type Cancel,
   createGameLoop,

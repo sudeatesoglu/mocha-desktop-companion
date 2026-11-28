@@ -5,9 +5,11 @@ import {
   chatPrompt,
   commentPrompt,
   dataBlock,
+  dayNumbers,
   insightPrompt,
   MAX_MESSAGE_CHARS,
   untrusted,
+  weekAtAGlance,
 } from './prompt.ts';
 
 const TODAY = {
@@ -149,13 +151,97 @@ describe('chatPrompt', () => {
   });
 });
 
-describe('insightPrompt', () => {
-  it('gives the model the week per day and asks gently', () => {
-    const week = [TODAY];
-    const prompt = insightPrompt(week);
+describe('dayNumbers', () => {
+  it('gives the day in whole minutes', () => {
+    expect(
+      dayNumbers('today', {
+        activeMs: 312.4 * 60_000,
+        breaks: 2,
+        longestStretchMs: 139.6 * 60_000,
+      }),
+    ).toEqual({
+      day: 'today',
+      minutesWorked: 312,
+      breaksTaken: 2,
+      longestWorkWithoutBreakMinutes: 140,
+    });
+  });
+});
 
-    expect(dataOf(prompt.system)).toEqual({ week });
-    expect(prompt.turns[0]?.content).toMatch(/No guilt/);
+const day = (name: string, minutes: number, breaks: number, longest: number) => ({
+  day: name,
+  minutesWorked: minutes,
+  breaksTaken: breaks,
+  longestWorkWithoutBreakMinutes: longest,
+});
+const WEEK = [
+  day('Sat', 0, 0, 0),
+  day('Sun', 0, 0, 0),
+  day('Mon', 320, 7, 48),
+  day('Tue', 290, 6, 52),
+  day('Wed', 330, 6, 50),
+  day('Thu', 300, 5, 90),
+  day('Fri', 280, 6, 55),
+];
+
+describe('weekAtAGlance', () => {
+  it('works out the totals and the days that stand out', () => {
+    expect(weekAtAGlance(WEEK)).toEqual({
+      daysWithWork: 5,
+      daysOff: ['Sat', 'Sun'],
+      hoursWorkedInAll: 25.3,
+      breaksTakenInAll: 30,
+      busiestDay: 'Wed',
+      longestWorkWithoutBreak: { day: 'Thu', minutes: 90 },
+    });
+  });
+
+  it('names the first day when two are alike, and nothing for a week off', () => {
+    const even = [day('Mon', 60, 1, 30), day('Tue', 60, 1, 30)];
+
+    expect(weekAtAGlance(even)).toMatchObject({
+      busiestDay: 'Mon',
+      longestWorkWithoutBreak: { day: 'Mon' },
+    });
+    expect(weekAtAGlance([day('Mon', 0, 0, 0)])).toEqual({
+      daysWithWork: 0,
+      daysOff: ['Mon'],
+      hoursWorkedInAll: 0,
+      breaksTakenInAll: 0,
+    });
+  });
+
+  it('counts breaks taken on days off', () => {
+    expect(weekAtAGlance([day('Sat', 0, 2, 0), day('Sun', 60, 1, 60)])).toMatchObject({
+      daysOff: ['Sat'],
+      breaksTakenInAll: 3,
+    });
+  });
+});
+
+describe('insightPrompt', () => {
+  const prompt = insightPrompt(WEEK);
+
+  it('gives the model the week per day and at a glance, nothing else', () => {
+    expect(dataOf(prompt.system)).toEqual({ week: WEEK, weekAtAGlance: weekAtAGlance(WEEK) });
+    expect(prompt.turns).toHaveLength(1);
+    expect(prompt.maxTokens).toBe(200);
+  });
+
+  // The insight must never guilt-trip (#206): Mocha's persona forbids it,
+  // and the request asks for one gentle question, from DATA only.
+  it.each([
+    ['speaks as Mocha', prompt.system.startsWith(MOCHA_PERSONA)],
+    ['never guilts or lectures', /Never guilt, shame or lecture/.test(prompt.system)],
+    ['suggests as a question', /Suggest gently, as a question/.test(prompt.system)],
+    ['asks for no guilt', /No guilt\./.test(prompt.turns[0]?.content ?? '')],
+    [
+      'asks for one gentle suggestion',
+      /one gentle suggestion/.test(prompt.turns[0]?.content ?? ''),
+    ],
+    ['uses only numbers from DATA', /only numbers from DATA/.test(prompt.turns[0]?.content ?? '')],
+  ])('%s', (_, holds) => {
+    expect(holds).toBe(true);
   });
 });
 
