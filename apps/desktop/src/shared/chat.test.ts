@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { INSIGHT_PROBLEM_TEXTS, insightDate } from './chat.ts';
+import { INSIGHT_NEWS, INSIGHT_PROBLEM_TEXTS, insightDate } from './chat.ts';
 
 describe('insightDate', () => {
   it('says the day it was written, and which days it is about', () => {
@@ -13,5 +13,6 @@ describe('the insight texts', () => {
   it('say how to turn it on, and why there is nothing for a week off', () => {
     expect(INSIGHT_PROBLEM_TEXTS.off).toMatch(/“A weekly insight” in Settings/);
     expect(INSIGHT_PROBLEM_TEXTS.quiet).toMatch(/no work in the last seven days/);
+    expect(INSIGHT_NEWS).toMatch(/in the Tower/);
   });
 });

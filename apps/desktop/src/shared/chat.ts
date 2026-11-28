@@ -61,3 +61,6 @@ export function insightDate(writtenAt: number): string {
   });
   return `Written on ${day}, about the seven days before.`;
 }
+
+/** What Mocha says in its bubble once it has written a new insight. */
+export const INSIGHT_NEWS = 'I noticed something about your week. It’s in the Tower.';

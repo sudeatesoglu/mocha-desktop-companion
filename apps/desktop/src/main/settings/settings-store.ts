@@ -88,6 +88,8 @@ const settingsSchema = z.object({
   hushedUntil: z.int().nonnegative().optional().catch(undefined),
   /** When the chat was last opened, so Mocha says what it remembered since. */
   memoriesSeenAt: z.int().nonnegative().optional().catch(undefined),
+  /** The week of the latest insight Mocha told the user about, or they opened. */
+  insightNewsWeek: z.int().nonnegative().optional().catch(undefined),
   /** What stands in Mocha's room, checked the same way. */
   room: z
     .object({
