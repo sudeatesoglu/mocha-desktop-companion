@@ -13,7 +13,7 @@
   },
   "devDependencies": {
     "@mocha/core": "workspace:*",
-    "@types/chrome": "0.3.7",
+    "@types/chrome": "0.3.8",
     "happy-dom": "21.0.4",
     "vite": "8.3.8",
     "zod": "4.6.7"
