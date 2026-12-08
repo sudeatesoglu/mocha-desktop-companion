@@ -35,7 +35,23 @@ describe('writeComment', () => {
       browsing: CONTEXT,
       pageIsAbout: { topic: 'Rust lifetimes', about: 'A chapter on lifetimes.' },
     });
-    expect(prompt.turns[0]?.content).toContain('about what the page is about');
+    expect(prompt.turns[0]?.content).toContain('what the page is about');
+  });
+
+  it('tells the model the moment: a late hour, a tired Mocha, what it said lately', async () => {
+    const { provider, answer } = answering({ ok: true, text: 'Still that bug?' });
+
+    await writeComment(provider, CONTEXT, 'fixed', {
+      minute: 30,
+      tired: true,
+      recent: ['Another bug? I’d eat it.'],
+    });
+    const [prompt] = answer.mock.calls[0] as [Prompt, unknown];
+    expect(JSON.parse(prompt.system.split('\n').at(-1) as string)).toEqual({
+      browsing: CONTEXT,
+      now: { hour: 'late night', youAreTired: true },
+      youSaidLately: ['Another bug? I’d eat it.'],
+    });
   });
 
   it('keeps a long comment short', async () => {

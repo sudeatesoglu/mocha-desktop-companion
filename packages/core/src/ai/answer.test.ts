@@ -27,6 +27,15 @@ describe('cleanAnswer', () => {
     expect(cleanAnswer('Supercalifragilistic', { maxChars: 10 })).toBe('Supercali…');
   });
 
+  it('keeps whole sentences when they say enough, without a cut one', () => {
+    expect(
+      cleanAnswer('Daft Punk got me nodding. Just do not forget your keys', { maxChars: 40 }),
+    ).toBe('Daft Punk got me nodding.');
+    expect(cleanAnswer('Hm. Ravens are clever birds indeed', { maxChars: 20 })).toBe(
+      'Hm. Ravens are…',
+    );
+  });
+
   it('keeps only the first emoji, whole', () => {
     expect(cleanAnswer('Busy day! 🚀 Take a break? 💤 Rust 🦀🧠', { maxChars: 100 })).toBe(
       'Busy day! 🚀 Take a break? Rust',

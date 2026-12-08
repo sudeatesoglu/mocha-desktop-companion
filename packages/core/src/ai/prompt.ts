@@ -1,4 +1,5 @@
 import type { BrowsingContext } from '../browsing/context.ts';
+import { LATE_NIGHT_END_MINUTE } from '../browsing/talk.ts';
 import type { DailyStats } from '../habits/daily-stats.ts';
 import { MOCHA_PERSONA } from './persona.ts';
 
@@ -223,13 +224,43 @@ export function insightPrompt(week: readonly DayNumbers[]): Prompt {
 /** Longest comment a model may write; the bubble holds about two lines. */
 export const MAX_COMMENT_CHARS = 90;
 
+/** How many of its own latest comments Mocha keeps in mind for the next. */
+export const RECENT_COMMENTS = 3;
+
+/** First minute after the early morning, which starts at the end of the night. */
+const EARLY_MORNING_END_MINUTE = 8 * 60;
+
+/**
+ * The hour, when it is worth a word: late at night or early in the morning.
+ * The rest of the day is left out, or small models mention it every time.
+ */
+export function notableHour(minute: number): 'late night' | 'early morning' | undefined {
+  if (minute < LATE_NIGHT_END_MINUTE) return 'late night';
+  if (minute < EARLY_MORNING_END_MINUTE) return 'early morning';
+  return undefined;
+}
+
+/** What a comment knows besides the browser fields. */
+export interface CommentMoment {
+  /** The reader's gist of the page (ADR-0014). */
+  readonly about?: { topic: string; gist: string };
+  /** Minutes after local midnight. */
+  readonly minute?: number;
+  /** Whether Mocha itself is tired, so it can sound like it. */
+  readonly tired?: boolean;
+  /** Mocha's own latest comments, oldest first, kept in memory only. */
+  readonly recent?: readonly string[];
+}
+
 /**
  * A comment's prompt: only the browser fields the user allows (ADR-0012),
- * already filtered by main, quoted as data. Nothing else about the user.
+ * already filtered by main, quoted as data, with the moment around them.
+ * Nothing else about the user. It asks for a friend's reaction, not a
+ * caption: small models otherwise describe the screen back (#233).
  */
 export function commentPrompt(
   context: BrowsingContext,
-  about?: { topic: string; gist: string },
+  { about, minute, tired = false, recent = [] }: CommentMoment = {},
 ): Prompt {
   const allowed: Record<string, string> = {};
   if (context.kind) allowed['kind'] = context.kind;
@@ -237,14 +268,30 @@ export function commentPrompt(
   if (context.title) allowed['title'] = untrusted(context.title, 80);
   // The reader's gist, never the page itself (ADR-0014).
   const page = about && { topic: untrusted(about.topic, 60), about: untrusted(about.gist, 240) };
+  const hour = minute === undefined ? undefined : notableHour(minute);
+  const said = recent
+    .slice(-RECENT_COMMENTS)
+    .map((comment) => untrusted(comment, MAX_COMMENT_CHARS));
+  const now = { ...(hour && { hour }), ...(tired && { youAreTired: true }) };
+  const data = {
+    browsing: allowed,
+    ...(page && { pageIsAbout: page }),
+    ...(Object.keys(now).length > 0 && { now }),
+    ...(said.length > 0 && { youSaidLately: said }),
+  };
+  const asks = [
+    'You are perched next to my screen and glance at what I am doing, in DATA. I am the human; you are the raven.',
+    `Say one thing a friend would say about that specific thing${page ? ' and what the page is about' : ''}: a tease, a feeling, a tiny opinion or a light question.`,
+    'Do not tell me what I am doing or what is on the screen; I can see it. Never start with "You\'re", "Looks like", "I see", "Well" or "Oh".',
+    'Do not suggest a break, rest, sleep or coffee; you do that at other times.',
+    'One sentence under 12 words, in English. Usually no emoji.',
+    ...(said.length > 0 ? ['Never reuse words from youSaidLately; you may follow up on it.'] : []),
+    ...(hour ? ['You may mention the hour.'] : []),
+    ...(tired ? ['You are tired, and it shows.'] : []),
+  ];
   return {
-    system: `${MOCHA_PERSONA}\n\n${dataBlock({ browsing: allowed, ...(page && { pageIsAbout: page }) })}`,
-    turns: [
-      {
-        role: 'user',
-        content: `Say one short, playful thing about what I am doing in the browser, from DATA${page ? ', about what the page is about' : ''}. One sentence, at most ${MAX_COMMENT_CHARS} characters.`,
-      },
-    ],
+    system: `${MOCHA_PERSONA}\n\n${dataBlock(data)}`,
+    turns: [{ role: 'user', content: asks.join(' ') }],
     maxTokens: 60,
   };
 }

@@ -14,8 +14,8 @@ function oneEmoji(text: string): string {
 /**
  * A model's answer as Mocha may show it: plain text, never HTML or
  * markdown (ADR-0013), one emoji at most, without wrapping quotes, and at
- * most `maxChars` long, cut at a word. `singleLine` makes it one line, for
- * a bubble.
+ * most `maxChars` long, cut after a sentence or else at a word.
+ * `singleLine` makes it one line, for a bubble.
  */
 export function cleanAnswer(
   text: string,
@@ -35,6 +35,9 @@ export function cleanAnswer(
     .replace(/^["“'](.*)["”']$/s, '$1')
     .trim();
   if (clean.length <= maxChars) return clean;
+  // Whole sentences read better than a cut one, if they say enough.
+  const sentences = clean.slice(0, maxChars).match(/^.*[.!?](?=\s)/s)?.[0];
+  if (sentences && sentences.length > maxChars / 2) return sentences;
   const cut = clean.slice(0, maxChars - 1);
   const space = cut.lastIndexOf(' ');
   return `${(space > maxChars / 2 ? cut.slice(0, space) : cut).trimEnd()}…`;
