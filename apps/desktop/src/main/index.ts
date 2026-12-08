@@ -112,6 +112,7 @@ import { loginItemView } from './settings/login-item.ts';
 import { createSettingsStore, type Settings } from './settings/settings-store.ts';
 import { watchSpaceChanges } from './space/space-watcher.ts';
 import { keepQuiet } from './talk/keep-quiet.ts';
+import { createSaidLately } from './talk/said-lately.ts';
 import { trayIconBitmap } from './tray/tray-icon.ts';
 import { trayMenuTemplate } from './tray/tray-menu.ts';
 import { createBubbleWindow } from './windows/create-bubble-window.ts';
@@ -1033,6 +1034,8 @@ if (!app.requestSingleInstanceLock()) {
     });
     const placeOf = (context: BrowsingContext | undefined) => context?.site ?? context?.kind;
     let talkRetry: ReturnType<typeof setTimeout> | undefined;
+    // What Mocha said lately, for its next written comment; memory only.
+    const saidLately = createSaidLately(Date.now);
     // Whenever the latest context changes, which the extension reports at
     // least once a minute while the user browses, and when a comment that
     // waits only for time is due.
@@ -1074,7 +1077,14 @@ if (!app.requestSingleInstanceLock()) {
         claudeKey: () => keys.open(ai.claudeKey),
       });
       void aboutPage()
-        .then((about) => writeComment(provider, context, saying.text, about && { about }))
+        .then((about) =>
+          writeComment(provider, context, saying.text, {
+            ...(about && { about }),
+            minute,
+            tired: isTired(needs.state),
+            recent: saidLately.list(),
+          }),
+        )
         .then((text) => {
           // A break, a pause or another bubble may have come while it wrote,
           // or the user may have left the site.
@@ -1082,6 +1092,7 @@ if (!app.requestSingleInstanceLock()) {
             return;
           if (placeOf(awareness.current) !== placeOf(context)) return;
           openComment({ ...saying, text });
+          saidLately.add(text);
         });
     }
     awareness.onChange(considerTalking);
@@ -1091,7 +1102,10 @@ if (!app.requestSingleInstanceLock()) {
       if (next.phase !== 'working') closeComment();
     });
     pause.onChange((paused) => {
-      if (paused) closeComment();
+      if (paused) {
+        closeComment();
+        saidLately.clear();
+      }
     });
 
     // Once a week Mocha writes its insight and says so in a bubble, when it
