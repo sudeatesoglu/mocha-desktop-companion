@@ -26,6 +26,8 @@ The chat's model sees your messages, today's numbers, Mocha's mood and energy, a
 
 The weekly insight's model sees only the past seven days' numbers per day: minutes worked, breaks taken and the longest work without a break, and the week's totals worked out from them. Never when a session started, never your browsing, chats or memories.
 
+A comment's model sees only the browser details you allow, the reader's gist of the page if you turn that on, whether it is late at night or early in the morning, whether Mocha is tired, and Mocha's own last few comments from the past half hour, so it does not repeat itself. Those comments are kept in memory only and forgotten when you pause or Mocha quits.
+
 ## In the browser
 
 The browser extension tells Mocha only what you turn on in Settings, all off until then. It never sends anything from private windows, pages on your computer or network, sensitive sites, or sign-in, checkout and account pages, and nothing at all while paused. Mocha listens for it only while you let it connect, on your own computer only, and keeps only the latest page in memory, never on disk or in a log.
