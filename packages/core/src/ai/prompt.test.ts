@@ -8,6 +8,8 @@ import {
   dayNumbers,
   insightPrompt,
   MAX_MESSAGE_CHARS,
+  notableHour,
+  RECENT_COMMENTS,
   untrusted,
   weekAtAGlance,
 } from './prompt.ts';
@@ -245,6 +247,16 @@ describe('insightPrompt', () => {
   });
 });
 
+describe('notableHour', () => {
+  it('names only the hours worth a word', () => {
+    expect(notableHour(0)).toBe('late night');
+    expect(notableHour(4 * 60 + 59)).toBe('late night');
+    expect(notableHour(5 * 60)).toBe('early morning');
+    expect(notableHour(8 * 60)).toBeUndefined();
+    expect(notableHour(23 * 60 + 59)).toBeUndefined();
+  });
+});
+
 describe('commentPrompt', () => {
   it('quotes only the allowed browser fields', () => {
     const prompt = commentPrompt({
@@ -264,5 +276,48 @@ describe('commentPrompt', () => {
   it('sends nothing the user did not allow', () => {
     expect(dataOf(commentPrompt({ kind: 'code' }).system)).toEqual({ browsing: { kind: 'code' } });
     expect(dataOf(commentPrompt({}).system)).toEqual({ browsing: {} });
+  });
+
+  it('adds the moment: what the page is about, a notable hour, tiredness, its own last words', () => {
+    const prompt = commentPrompt(
+      { kind: 'shopping' },
+      {
+        about: { topic: 'Jackets', gist: 'A shop page for jackets.' },
+        minute: 60,
+        tired: true,
+        recent: ['One.', 'Two.', 'Three.', `Four ${'caw '.repeat(40)}`],
+      },
+    );
+
+    const data = dataOf(prompt.system);
+    expect(data).toEqual({
+      browsing: { kind: 'shopping' },
+      pageIsAbout: { topic: 'Jackets', about: 'A shop page for jackets.' },
+      now: { hour: 'late night', youAreTired: true },
+      youSaidLately: ['Two.', 'Three.', expect.stringMatching(/^Four caw/)],
+    });
+    expect(data.youSaidLately).toHaveLength(RECENT_COMMENTS);
+    expect(data.youSaidLately[2].length).toBeLessThanOrEqual(90);
+    const asks = prompt.turns[0]?.content ?? '';
+    expect(asks).toContain('what the page is about');
+    expect(asks).toContain('Never reuse words from youSaidLately');
+    expect(asks).toContain('mention the hour');
+    expect(asks).toContain('You are tired');
+  });
+
+  it('leaves out an ordinary hour and an untired Mocha', () => {
+    const prompt = commentPrompt({ kind: 'code' }, { minute: 14 * 60, tired: false, recent: [] });
+
+    expect(dataOf(prompt.system)).toEqual({ browsing: { kind: 'code' } });
+    expect(prompt.turns[0]?.content).not.toMatch(/hour|tired|youSaidLately/);
+  });
+
+  it.each([
+    ['asks for a reaction', /a friend would say/],
+    ['says not to describe the screen', /Do not tell me what I am doing/],
+    ['leaves breaks to the reminders', /Do not suggest a break/],
+    ['keeps it short and in English', /under 12 words, in English/],
+  ])('%s', (_, rule) => {
+    expect(commentPrompt({ kind: 'video' }).turns[0]?.content).toMatch(rule);
   });
 });
