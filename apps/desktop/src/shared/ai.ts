@@ -81,7 +81,7 @@ export const AI_FEATURE_TEXTS: readonly { name: AiFeature; label: string; hint: 
   {
     name: 'comments',
     label: 'Let AI write Mocha’s comments',
-    hint: 'Instead of its fixed lines. The model sees only the browser details you allow under Browser.',
+    hint: 'Instead of its fixed lines. The model sees the browser details you allow under Browser, whether it is late or early, and Mocha’s own last few comments.',
   },
 ];
 
