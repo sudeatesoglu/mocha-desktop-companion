@@ -127,6 +127,8 @@ Drag Mocha anywhere and it remembers the spot. It stays out of your way: clicks 
 
 **In your browser.** With the Mocha extension for Chrome and other Chromium browsers, Mocha keeps you company while you browse: it reads along in red glasses on code and docs, watches videos with a box of popcorn, bobs its head to music, gets shiny eyes on shopping sites and scribbles along when you type a lot. If you like, it says a playful word when you stay a few seconds on another site, at most every twenty seconds, and nudges you gently after a long scroll or past midnight; **Hush Mocha** in the menu bar quiets it. It knows only what you turn on in **Settings → Browser**, all off until then (see Your data below).
 
+**Smart, if you want.** Turn on AI in **Settings → AI**, with a model that runs on your Mac through [Ollama](https://ollama.com) or with Claude and your own API key. Then you can chat with Mocha in the Tower: it answers in character, knows today's numbers and remembers lasting things you tell it, and you can see and forget each memory. Once a week it notices one thing about your work and rest. In the browser it reacts to what you look at the way a friend would, and with **Read what pages are about** it knows what a page says, not just its title. Each of these has its own switch, all off until you turn them on.
+
 ## Install
 
 1. [Download the DMG](https://github.com/sudeatesoglu/mocha/releases/latest) for your Mac (`arm64` for Apple Silicon) and drag **Mocha** into **Applications**.
@@ -152,7 +154,7 @@ To update, unzip the new version over the old folder and click the reload button
 - [x] **v0.4 Together:** break rituals and working side by side
 - [x] **v0.5 Make it yours:** decorations and accessories
 - [x] **v0.6 Shiny things:** a browser extension, so Mocha can keep you company in the browser and talk about what you do, with what it may know up to you
-- [ ] **v0.7 Smart:** opt-in AI to chat with Mocha and get insights about your day
+- [x] **v0.7 Smart:** opt-in AI to chat with Mocha, a weekly insight and comments that react like a friend, with a model on your Mac or your own Claude key
 - [ ] **v1.0:** signed and notarized installers, automatic updates, Windows and Linux
 
 See the [changelog](CHANGELOG.md) for what each release contains, and the [documentation](https://sudeatesoglu.github.io/mocha/) for guides, the skin format and the local API.

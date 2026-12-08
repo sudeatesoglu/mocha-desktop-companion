@@ -12,6 +12,8 @@ Mocha lives in the corner of your screen on macOS.
 - **Drag it** anywhere; it remembers the spot. Clicks pass through everywhere except Mocha itself.
 - **Double-click it**, or choose **Open Tower**, to visit its room.
 - **Focus with Mocha** from the menu bar for a 25, 40 or 50-minute session: Mocha reads next to you, and a break starts when the time is up.
-- **Settings** hold the lengths of work and breaks, quiet hours, opening at login, sounds and the browser extension.
+- **Settings** hold the lengths of work and breaks, quiet hours, opening at login, sounds, the browser extension and AI.
 
 Want Mocha to keep you company in the browser too? See [the browser extension](./browser-extension).
+
+Want to chat with Mocha or let it write its own comments? See [Mocha with AI](./ai).

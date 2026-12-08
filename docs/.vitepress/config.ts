@@ -31,6 +31,7 @@ export default defineConfig({
         items: [
           { text: 'Getting started', link: '/guide/getting-started' },
           { text: 'The browser extension', link: '/guide/browser-extension' },
+          { text: 'Mocha with AI', link: '/guide/ai' },
           { text: 'Your data', link: '/guide/your-data' },
         ],
       },
