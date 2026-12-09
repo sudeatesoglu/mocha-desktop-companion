@@ -37,8 +37,8 @@ function alike(a: string, b: string): boolean {
 
 /**
  * The lines a comment's model wrote, one per angle: numbers, quotes and
- * markup taken off, each cleaned like any answer. A line cut short ends
- * in "…".
+ * markup taken off, each cleaned like any answer, without a lead-in like
+ * "Here are three lines:". A line cut short ends in "…".
  */
 export function commentLines(text: string): string[] {
   return text
@@ -49,7 +49,7 @@ export function commentLines(text: string): string[] {
         singleLine: true,
       }),
     )
-    .filter(Boolean);
+    .filter((line) => line && !line.endsWith(':'));
 }
 
 /** What a comment is about, and what Mocha said lately. */

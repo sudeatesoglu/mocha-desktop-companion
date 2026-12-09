@@ -12,6 +12,10 @@ describe('commentLines', () => {
     expect(commentLines(`1) ${'zombie '.repeat(20)}`)[0]).toMatch(/^zombie zombie .*…$/);
   });
 
+  it('leaves out a lead-in', () => {
+    expect(commentLines('Here are three lines:\n1) Caw!')).toEqual(['Caw!']);
+  });
+
   it('keeps nothing of an empty answer', () => {
     expect(commentLines('\n  \n')).toEqual([]);
   });
